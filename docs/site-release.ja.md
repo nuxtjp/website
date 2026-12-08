@@ -2,25 +2,23 @@
 
 公開先: https://nuxt.jp、Worker `nuxtjp-website`。`.github/site-release.json` が責務・version・domain・build root・出力を束縛する正本。中央管理repoのcheckoutやcredentialは不要。
 
-1. 対象siteのversionを更新するPRをmainへマージし、requiredWorkflowsの成功を待つ。
-2. このrepoのmain commitへ `site/nuxtjp/v<version>` のタグを付けてpushする。versionは契約と完全一致させる。
-3. `Release site from owned version tag` が無資格でbuildし、配信全fileのhashとsourceを持つarchiveを保存する。mainマージだけでは本番変更しない。
-4. 有効化済みのproduction Environmentで承認後、同じarchiveを配備・全asset照合し、rollbackと受入receiptを残す。新しいレビューWorkerやworkers.dev公開は作らない。
+1. 対象サイトのPRをmainへマージする。`requiredWorkflows` と必須チェック成功後に、現在のmain commitであることを確認する。
+2. Cloudflare認証情報なしでビルドし、対象・source SHA・配信ファイルのhashを含むarchiveを保存する。
+3. 有効化済みのproduction Environmentで同じarchiveを既存本番Workerへ配備する。全assetを照合し、rollbackと受入receiptを残す。公開previewは作らない。
 
-## 有効化前の設定
+## 本番の設定
 
-`site-production-nuxtjp` Environmentに実効的なrequired reviewersと `site/**` tag制限を設定する。Environment secret `CLOUDFLARE_DEPLOY_TOKEN` は既存accountとこのdomainの必要権限だけを持つ専用tokenとし、本人用の広いaccount管理tokenをコピーしない。Cloudflareはこの経路でGitHub OIDC認証を提供するものとして扱わない。Workers Scripts Writeはaccount単位の権限であり、repo/Worker単位の隔離を保証しない。より強い隔離が必要な場合はcredential broker等の別経路を設計する。
+mainに実効的なPR・必須CIの保護を設定する。既存の `site-production-nuxtjp` Environmentに次の異なるsecretを設定する。本人用の広い管理tokenは流用しない。
 
-設定と既存bindingを確認後、repo variable `SITE_DEPLOY_ENABLED=true` で有効化する。未設定ではarchive準備までに止まり、SummaryにNOT DEPLOYEDを表示する。必要なprovider/Environment設定をソース修正だけで完了扱いにしない。private repoではGitHub planによりrequired reviewersが使えない場合があり、実効的な承認が確認できるまで自動配備を有効にしない。
+- `CLOUDFLARE_WORKER_DEPLOY_TOKEN`: 対象accountのWorkers Scripts Write。固定版Wranglerにのみ渡す。
+- `CLOUDFLARE_OBSERVE_TOKEN`: 対象accountのWorkers Scripts Readと対象zoneのZone Read・DNS Read。Wranglerには渡さない。
 
-実行例（versionは契約から解決）:
+Workers Scripts権限はaccount単位であり、Worker単位ではない。配備前に既存本番binding、rollback情報、workers.dev・preview URL無効を確認し、配備後もDNS・custom domainの非変更と公開成果物を照合する。
 
-```sh
-release_tag=$(python3 -c 'import json; s=json.load(open(".github/site-release.json"))["sites"][0]; print("site/"+s["id"]+"/v"+s["version"])')
-git tag "$release_tag"
-git push origin "$release_tag"
-```
+`SITE_DEPLOY_ENABLED=true` と `SITE_AUTO_MAIN_DEPLOY_ENABLED=true` の両方でmain自動配備が有効になる。未設定の場合はarchive準備までに止まる。ソース変更だけでEnvironment・provider設定が完了したとは扱わない。失敗を理由にwriteを自動再試行せず、配信中のsourceとreceiptを確認する。
 
-初回tag pushだけがwrite可能。rerun/手動実行では既に同じsource/versionが配信されている場合のread-backのみ許可し、失敗を理由にdeployを自動再試行しない。古いversionへの切戻しは保存されたrollback versionとreceiptを確認した別操作として扱う。artifact/receiptは90日保存し、長期保存はこのrepoのRelease/保管経路へ移す。private sourceを公開に変更する操作は含まない。
+## 既存タグ経路
+
+`site/nuxtjp/v<version>` のタグ経路は別運用として残す。実効的なEnvironmentのrequired reviewersとタグ制限、既存の `CLOUDFLARE_DEPLOY_TOKEN` を使用し、mainではこのsecretにフォールバックしない。タグ版の初回pushだけがwrite可能で、再実行は同じsource/versionの読み合わせのみ。切り戻しは保存されたrollback情報を確認した別操作とする。
 
 参考: [Cloudflare GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)、[GitHub Environment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)。

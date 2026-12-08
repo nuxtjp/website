@@ -40,4 +40,4 @@ Local checks: `cd module-site`, `pnpm install --frozen-lockfile`,
 The icon retains separate brand terms in `public/brand/NOTICE.txt`.
 
 
-サイトの独立したタグ公開・承認・有効化条件: [公開手順](docs/site-release.ja.md)。
+有効化後は、mainへのPRマージと必須CIの成功で本番へ配備します。[配備・既存タグ経路の手順](docs/site-release.ja.md)。
