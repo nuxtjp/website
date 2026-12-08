@@ -34,10 +34,10 @@
 Worker に追加する。モジュールごとの Worker やサブドメインは初期には増やさない。
 
 PR では content 検証・型検査・ビルドを行い、配備と分離する。直接配備は
-固定した Wrangler で行い、GitHub environment 内の Cloudflare 資格情報を使用する。
-成果物には source SHA・digest・ツール版を記録する。preview で確認後、
-production の既存接続に配備し、直前の成果物/version を rollback 対象として保持する。
-既存本番 Worker の内容を、この方針整理だけで置き換えない。
+レビュー済みPRをmainへマージし、必須CI成功後に固定したWranglerで行う。
+GitHub Environmentの配備用と観測用の認証情報を分離する。成果物はsource SHAと
+archive digestで識別する。公開previewは作成せず、既存の本番接続に配備し、
+直前のversionをrollback対象として記録する。
 
 2026-10-11 10:33 UTC の read-only inventory は `nuxt.jp → nuxtjp-website` を確認した。
 Worker の deployed source SHA は未照合。`hello.nuxt.jp` は DNS NXDOMAIN だったが、
@@ -50,7 +50,7 @@ Worker `hello` と custom domain 登録は残存していた。リポジトリ�
 2. 共通モジュールの dashboard/LP/theme/data 契約を拡張し、正式配布する。
 3. `website` に新構成を実装し、既存ページの内容・URL を移行する。
 4. Cloudflare の対象 account、既存 version、source SHA と CI の接続を確認する。
-5. preview 検証・production 配備後、不要な旧アプリと `hello` の配備資産を整理する。
+5. 本番配備後に公開成果物・DNS・custom domainを照合し、不要な旧アプリと `hello` の配備資産を整理する。
 
 参考: [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/)、
 [Nuxt on Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/more-web-frameworks/nuxt/)。
